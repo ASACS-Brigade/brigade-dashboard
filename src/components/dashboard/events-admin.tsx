@@ -59,7 +59,7 @@ export default function EventsAdmin() {
     null,
   );
   const { showToast } = useToast();
-  const { canWriteContent, isReadOnly } = useDashboardPermissions();
+  const { canManageEvents, isReadOnly } = useDashboardPermissions();
 
   async function loadData() {
     setLoading(true);
@@ -189,7 +189,7 @@ export default function EventsAdmin() {
         active={activeTab}
         onChange={setActiveTab}
         tabs={[
-          ...(canWriteContent
+          ...(canManageEvents
             ? [{ value: "write" as const, label: "Build Event" }]
             : []),
           { value: "library", label: "Event Library" },
@@ -197,7 +197,7 @@ export default function EventsAdmin() {
       />
 
       <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
-        {canWriteContent ? (
+        {canManageEvents ? (
         <div className={`space-y-6 ${activeTab === "write" ? "block" : "hidden"} xl:block`}>
           <form
             onSubmit={saveEvent}
@@ -461,7 +461,7 @@ export default function EventsAdmin() {
                     </div>
                     <div className="flex items-center gap-2">
                       <StatusBadge status={item.status} />
-                      {canWriteContent ? (
+                      {canManageEvents ? (
                       <button
                         type="button"
                         onClick={() => editEvent(item)}
@@ -471,7 +471,7 @@ export default function EventsAdmin() {
                         <Pencil size={16} />
                       </button>
                       ) : null}
-                      {canWriteContent ? (
+                      {canManageEvents ? (
                       <button
                         type="button"
                         onClick={() =>

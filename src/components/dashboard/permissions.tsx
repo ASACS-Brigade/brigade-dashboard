@@ -7,6 +7,7 @@ type DashboardPermissions = {
   user: AdminUser;
   isSuperAdmin: boolean;
   canWriteContent: boolean;
+  canManageEvents: boolean;
   canChangeOwnPassword: boolean;
   isReadOnly: boolean;
 };
@@ -21,6 +22,7 @@ export function DashboardPermissionsProvider({
   children: React.ReactNode;
 }) {
   const isSuperAdmin = user.role === "SUPER_ADMIN";
+  const canManageEvents = user.role === "SUPER_ADMIN" || user.role === "ADMIN";
   const canWriteContent =
     user.role === "SUPER_ADMIN" || user.role === "ADMIN" || user.role === "EDITOR";
 
@@ -30,6 +32,7 @@ export function DashboardPermissionsProvider({
         user,
         isSuperAdmin,
         canWriteContent,
+        canManageEvents,
         canChangeOwnPassword: canWriteContent,
         isReadOnly: user.role === "VIEWER",
       }}

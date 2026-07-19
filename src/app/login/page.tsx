@@ -2,15 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, LogIn, ShieldCheck } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { apiRequest, setStoredAuth } from "@/lib/api";
 import type { AuthResponse } from "@/lib/types";
 import { useToast } from "@/components/dashboard/toast";
-import {
-  Field,
-  inputClass,
-  primaryButtonClass,
-} from "@/components/dashboard/ui";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -48,67 +43,86 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-screen bg-slate-100 p-4 lg:grid-cols-[1fr_560px]">
-      <section className="hidden overflow-hidden rounded-2xl bg-[#0f3157] p-10 text-white lg:flex lg:flex-col lg:justify-between">
-        <div>
-          <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-white text-[#0f3157]">
-            <ShieldCheck size={28} />
-          </div>
-          <h1 className="mt-8 max-w-xl text-5xl font-black leading-tight">
-            Boys & Girls Brigade Admin Command Centre
-          </h1>
-          <p className="mt-5 max-w-lg text-lg leading-8 text-white/75">
-            Manage articles, events, gallery albums, registrations and contact
-            messages from one focused workspace.
-          </p>
-        </div>
+    <main className="grid overflow-hidden bg-[#2f6f9f] p-4 text-white sm:p-6 lg:grid-cols-[minmax(0,0.96fr)_minmax(80px,0.6fr)] lg:gap-7 lg:p-8">
 
-        <div className="grid grid-cols-3 gap-3">
-          {["Articles", "Events", "Gallery"].map((item) => (
-            <div
-              key={item}
-              className="rounded-lg border border-white/15 bg-white/10 p-4"
-            >
-              <p className="text-sm font-bold text-white">{item}</p>
-              <p className="mt-1 text-xs text-white/60">Backend connected</p>
-            </div>
-          ))}
+      <section className="relative hidden overflow-hidden  lg:block lg:max-w-[72%]">
+        <img
+          src="/login/login-visual.jpeg"
+          alt="Brigade visual"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+
+        {/* <div className="absolute bottom-[44%] left-[12%] h-20 w-[60%] rounded-full border-y border-white/25 bg-white/12 backdrop-blur-[1px]" /> */}
+        <div className="absolute inset-x-5 bottom-5 rounded-3xl border border-white/20 bg-[#102f55]/45 p-5 text-white backdrop-blur-md sm:inset-x-8 sm:bottom-8">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#dfaa2b]">
+            Secure Access
+          </p>
+          <p className="mt-2 max-w-md text-xl font-black leading-tight sm:text-2xl">
+            Welcome to the Brigade command space.
+          </p>
         </div>
       </section>
 
-      <section className="flex items-center justify-center">
+      <section className="login-animate flex min-h-[calc(100vh-2rem)] items-center justify-center rounded-[30px] border border-white/15 bg-white/10 px-5 py-8 shadow-2xl shadow-[#0b263f]/30 sm:min-h-[520px] sm:px-8 lg:min-h-[calc(100vh-4rem)] lg:px-8">
         <form
           onSubmit={handleSubmit}
-          className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/80 sm:p-8"
+          className="w-full max-w-sm"
         >
-          <div>
-            <span className="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-[#dfaa2b]/15 text-[#b18422]">
-              <LogIn size={24} />
-            </span>
-            <h2 className="mt-5 text-3xl font-black text-slate-950">
-              Admin Sign In
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-500">
-              Use the seeded or bootstrapped admin account from the backend.
+          <div className="text-center">
+            <div className="mx-auto grid max-w-md grid-cols-[72px_1fr_72px] items-center gap-3">
+              <span className="flex h-[72px] w-[72px] items-center justify-center rounded-2xl bg-white p-2 shadow-lg shadow-black/10">
+                <img
+                  src="/login/bb-logo.png"
+                  alt="Boys' Brigade logo"
+                  className="h-full w-full object-contain"
+                />
+              </span>
+              <div className="min-w-0">
+                <h1 className="text-2xl font-black leading-tight text-white sm:text-3xl">
+                  Brigade Dashboard
+                </h1>
+              </div>
+              <span className="flex h-[72px] w-[72px] items-center justify-center rounded-2xl bg-white p-2 shadow-lg shadow-black/10">
+                <img
+                  src="/login/gb-logo.png"
+                  alt="Girls' Brigade logo"
+                  className="h-full w-full object-contain"
+                />
+              </span>
+            </div>
+            <p className="mx-auto mt-4 max-w-sm text-sm font-semibold leading-6 text-white/75">
+              Sign in to manage website content, media, messages and Brigade operations.
             </p>
           </div>
 
-          <div className="mt-7 grid gap-4">
-            <Field label="Email address">
-              <input
-                className={inputClass}
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="admin@example.com"
-                required
-              />
-            </Field>
-
-            <Field label="Password">
+          <div className="mt-8 grid gap-4">
+            <label className="grid gap-2 text-xs font-bold uppercase tracking-[0.12em] text-white/80">
+              Email
               <span className="relative">
+                <Mail
+                  size={18}
+                  className="text-black pointer-events-none absolute left-5 top-1/2 -translate-y-1/2"
+                />
                 <input
-                  className={`${inputClass} w-full pr-12`}
+                  className="min-h-12 w-full rounded-full border border-white/25 bg-white/10 px-5 pl-12 text-sm font-semibold text-white outline-none placeholder:text-white/45 focus:border-[#dfaa2b] focus:bg-white/15"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="admin@example.com"
+                  required
+                />
+              </span>
+            </label>
+
+            <label className="grid gap-2 text-xs font-bold uppercase tracking-[0.12em] text-white/80">
+              Password
+              <span className="relative">
+                <LockKeyhole
+                  size={18}
+                  className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-black"
+                />
+                <input
+                  className="min-h-12 w-full rounded-full border border-white/25 bg-white/10 px-5 pl-12 pr-12 text-sm font-semibold text-white outline-none placeholder:text-white/45 focus:border-[#dfaa2b] focus:bg-white/15"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
@@ -119,17 +133,17 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((value) => !value)}
-                  className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                  className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? <EyeOff size={18} className="text-black" /> : <Eye size={18} className="text-black" />}
                 </button>
               </span>
-            </Field>
+            </label>
           </div>
 
           {error ? (
-            <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+            <p className="mt-4 rounded-2xl border border-red-200/40 bg-red-500/15 px-4 py-3 text-sm font-semibold text-red-50">
               {error}
             </p>
           ) : null}
@@ -137,10 +151,10 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className={`${primaryButtonClass} mt-6 w-full`}
+            className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#dfaa2b] px-5 text-sm font-black text-[#103a60] shadow-lg shadow-black/15 hover:bg-[#f0bd43] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <LogIn size={17} />
             {loading ? "Signing in..." : "Sign In"}
+            <ArrowRight size={17} />
           </button>
         </form>
       </section>
