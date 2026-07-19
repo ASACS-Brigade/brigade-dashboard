@@ -43,13 +43,13 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="grid overflow-hidden bg-[#2f6f9f] p-4 text-white sm:p-6 lg:grid-cols-[minmax(0,0.96fr)_minmax(80px,0.6fr)] lg:gap-7 lg:p-8">
+    <main className="grid min-h-screen overflow-hidden bg-white text-white lg:grid-cols-[minmax(0,0.96fr)_minmax(80px,0.6fr)] lg:gap-7">
 
-      <section className="relative hidden overflow-hidden  lg:block lg:max-w-[72%]">
+      <section className="relative hidden h-screen overflow-hidden lg:block">
         <img
-          src="/login/login-visual.jpeg"
+          src="/login/hero.jpg"
           alt="Brigade visual"
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-contain object-center"
         />
 
         {/* <div className="absolute bottom-[44%] left-[12%] h-20 w-[60%] rounded-full border-y border-white/25 bg-white/12 backdrop-blur-[1px]" /> */}
@@ -63,14 +63,14 @@ export default function LoginPage() {
         </div>
       </section>
 
-      <section className="login-animate flex min-h-[calc(100vh-2rem)] items-center justify-center rounded-[30px] border border-white/15 bg-white/10 px-5 py-8 shadow-2xl shadow-[#0b263f]/30 sm:min-h-[520px] sm:px-8 lg:min-h-[calc(100vh-4rem)] lg:px-8">
+      <section className="login-animate m-4 flex min-h-[calc(100vh-2rem)] items-center justify-center rounded-[30px] border border-white/15 bg-[#2f6f9f] px-5 py-8 sm:m-6 sm:min-h-[calc(100vh-3rem)] sm:px-8 lg:m-8 lg:min-h-[calc(100vh-4rem)] lg:px-8">
         <form
           onSubmit={handleSubmit}
           className="w-full max-w-sm"
         >
           <div className="text-center">
             <div className="mx-auto grid max-w-md grid-cols-[72px_1fr_72px] items-center gap-3">
-              <span className="flex h-[72px] w-[72px] items-center justify-center rounded-2xl bg-white p-2 shadow-lg shadow-black/10">
+              <span className="flex h-18 w-18 items-center justify-center rounded-2xl bg-white p-2 shadow-lg shadow-black/10">
                 <img
                   src="/login/bb-logo.png"
                   alt="Boys' Brigade logo"

@@ -448,8 +448,8 @@ export default function ArticlesAdmin() {
         </div>
         ) : null}
 
-        <section className={`rounded-lg border border-slate-200 bg-white p-5 shadow-sm ${activeTab === "manage" || isReadOnly ? "block" : "hidden"} xl:block`}>
-          <div className="mb-6 rounded-lg border border-slate-200 bg-slate-50 p-4">
+        <section className={`lg:min-w-2xl min-w-0  overflow-hidden rounded-lg border border-slate-200 bg-white p-5 shadow-sm ${activeTab === "manage" || isReadOnly ? "block" : "hidden"} xl:block`}>
+          <div className="mb-6 min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 p-4">
             <h2 className="text-lg font-black text-slate-950">
               Article Categories
             </h2>
@@ -497,15 +497,15 @@ export default function ArticlesAdmin() {
             </form>
             ) : null}
 
-            <div className="mt-4 grid gap-3">
-              <div className="grid gap-2">
+            <div className="mt-4 grid min-w-0 gap-3">
+              <div className="grid min-w-0 gap-2">
                 {categories.map((category) => (
                   <div
                     key={category.id}
-                    className="grid gap-3 rounded-lg border border-slate-200 bg-white p-3 lg:grid-cols-[minmax(160px,1fr)_minmax(220px,0.8fr)_auto]"
+                    className="grid min-w-0 gap-3 overflow-hidden rounded-lg border border-slate-200 bg-white p-3 lg:grid-cols-[minmax(0,1fr)_minmax(180px,0.75fr)_auto]"
                   >
                     <div className="min-w-0">
-                      <p className="font-black text-slate-950">{category.name}</p>
+                      <p className="break-words font-black text-slate-950">{category.name}</p>
                       <p className="truncate text-xs text-slate-500">{category.slug}</p>
                     </div>
                     {canWriteContent ? (
