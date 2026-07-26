@@ -133,8 +133,8 @@ export default function DashboardShell({
                 collapsed ? "justify-center" : ""
               }`}
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#0f3157] text-sm font-black text-[#dfaa2b]">
-                BG
+              <span className="">
+                <img src="/login/bb-logo.png" alt="Brigade Logo" width={40} height={40} />
               </span>
               <div className={collapsed ? "hidden" : ""}>
                 <p className="text-sm font-black uppercase leading-tight text-[#0f3157]">
@@ -144,6 +144,9 @@ export default function DashboardShell({
                   Surulere Company
                 </p>
               </div>
+                <span >
+                <img src="/login/gb-logo.png" alt="girls Brigade Logo" width={37} height={37} />
+              </span>
             </div>
             <button
               type="button"
