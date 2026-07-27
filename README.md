@@ -274,7 +274,7 @@ pnpm run dev
 4. Visit:
 
 ```bash
-http://127.0.0.1:3001/login
+http://129.0.0.1:3001/login
 ```
 
 ## Deployment Notes
