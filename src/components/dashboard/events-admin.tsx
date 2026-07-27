@@ -65,6 +65,8 @@ export default function EventsAdmin() {
   const [notice, setNotice] = useState("");
   const [dateError, setDateError] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [eventPage, setEventPage] = useState(1);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"write" | "library">("write");
   const [confirmAction, setConfirmAction] = useState<ConfirmDialogState | null>(
@@ -168,6 +170,9 @@ export default function EventsAdmin() {
       featured: item.featured,
     });
     setNotice("");
+    setDateError("");
+    setEditModalOpen(true);
+    setActiveTab("library");
   }
 
   async function deleteEvent(item: EventItem) {
@@ -188,8 +193,15 @@ export default function EventsAdmin() {
     setForm(initialForm);
     setNotice("");
     setDateError("");
+    setEditModalOpen(false);
   }
 
+  const eventPageSize = 6;
+  const eventTotalPages = Math.max(1, Math.ceil(events.length / eventPageSize));
+  const paginatedEvents = events.slice(
+    (Math.min(eventPage, eventTotalPages) - 1) * eventPageSize,
+    Math.min(eventPage, eventTotalPages) * eventPageSize,
+  );
   const previewDate = form.startsAt ? new Date(form.startsAt) : null;
   const validPreviewDate =
     previewDate && !Number.isNaN(previewDate.getTime()) ? previewDate : null;
@@ -219,14 +231,14 @@ export default function EventsAdmin() {
 
       <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
         {canManageEvents ? (
-        <div className={`space-y-6 ${activeTab === "write" ? "block" : "hidden"} xl:block`}>
+        <div className={`space-y-6 ${activeTab === "write" && !editModalOpen ? "block" : "hidden"} ${editModalOpen ? "xl:hidden" : "xl:block"}`}>
           <form
             onSubmit={saveEvent}
-            className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+            className="max-h-[calc(100vh-180px)] overflow-y-auto rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
           >
           <div className="mb-5 flex items-center justify-between gap-4">
             <h2 className="text-lg font-black text-slate-950">
-              {editingId ? "Edit Event" : "New Event"}
+              New Event
             </h2>
             {editingId ? (
               <button
@@ -399,7 +411,8 @@ export default function EventsAdmin() {
               <span className="text-xs font-semibold text-slate-500">
                 Select an album so event images also appear on the public gallery/all page.
               </span>
-            </Field>            <Field label="Gallery image URLs">
+            </Field>
+            <Field label="Gallery image URLs">
               <textarea
                 className={textareaClass}
                 value={form.galleryImageUrls}
@@ -470,7 +483,7 @@ export default function EventsAdmin() {
           </div>
           </form>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+          <section className="max-h-[calc(100vh-180px)] overflow-y-auto rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-start gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#0f3157]">
                 <CalendarDays size={21} />
@@ -515,7 +528,7 @@ export default function EventsAdmin() {
             {events.length === 0 ? (
               <EmptyState label={loading ? "Loading events..." : "No events found."} />
             ) : (
-              events.map((item) => (
+              paginatedEvents.map((item) => (
                 <article
                   key={item.id}
                   className="rounded-lg border border-slate-200 p-4"
@@ -566,9 +579,207 @@ export default function EventsAdmin() {
               ))
             )}
           </div>
+            {eventTotalPages > 1 ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 text-sm font-bold text-slate-600">
+                <span>
+                  Page {Math.min(eventPage, eventTotalPages)} of {eventTotalPages}
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEventPage((page) => Math.max(1, page - 1))}
+                    disabled={eventPage <= 1}
+                    className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEventPage((page) => Math.min(eventTotalPages, page + 1))}
+                    disabled={eventPage >= eventTotalPages}
+                    className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            ) : null}
         </section>
       </div>
 
+      <PreviewModal
+        open={editModalOpen}
+        title={form.title ? `Edit ${form.title}` : "Edit Event"}
+        onClose={cancelEdit}
+      >
+        <form onSubmit={saveEvent} className="grid max-h-[78vh] gap-4 overflow-y-auto bg-white p-5">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Title">
+              <input
+                className={inputClass}
+                value={form.title}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    title: event.target.value,
+                    slug: createSlug(event.target.value),
+                  }))
+                }
+                required
+              />
+            </Field>
+            <Field label="Slug">
+              <input
+                className={inputClass}
+                value={form.slug}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, slug: event.target.value }))
+                }
+                required
+              />
+            </Field>
+          </div>
+          <Field label="Description">
+            <textarea
+              className={textareaClass}
+              value={form.description}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, description: event.target.value }))
+              }
+              required
+            />
+          </Field>
+          <Field label="Full content">
+            <textarea
+              className={textareaClass}
+              value={form.content}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, content: event.target.value }))
+              }
+            />
+          </Field>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Start date and time">
+              <input
+                className={`${inputClass} w-full min-w-0`}
+                type="datetime-local"
+                value={form.startsAt}
+                onChange={(event) => {
+                  setDateError("");
+                  setForm((current) => ({ ...current, startsAt: event.target.value }));
+                }}
+                required
+              />
+              {dateError ? <span className="text-xs font-bold text-red-600">{dateError}</span> : null}
+            </Field>
+            <Field label="End date and time">
+              <input
+                className={`${inputClass} w-full min-w-0`}
+                type="datetime-local"
+                value={form.endsAt}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, endsAt: event.target.value }))
+                }
+              />
+            </Field>
+            <Field label="Registration deadline">
+              <input
+                className={`${inputClass} w-full min-w-0`}
+                type="datetime-local"
+                value={form.deadlineAt}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, deadlineAt: event.target.value }))
+                }
+              />
+            </Field>
+            <Field label="Display time">
+              <input
+                className={`${inputClass} w-full min-w-0`}
+                value={form.time}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, time: event.target.value }))
+                }
+                placeholder="10:00 AM"
+                maxLength={24}
+              />
+            </Field>
+          </div>
+          <Field label="Location">
+            <input
+              className={inputClass}
+              value={form.location}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, location: event.target.value }))
+              }
+              required
+            />
+          </Field>
+          <ImageUploadField
+            label="Cover image"
+            value={form.coverImageUrl}
+            onChange={(url) => setForm((current) => ({ ...current, coverImageUrl: url }))}
+          />
+          <VideoUploadField
+            label="Event video"
+            value={form.videoUrl}
+            onChange={(url) => setForm((current) => ({ ...current, videoUrl: url }))}
+          />
+          <Field label="Gallery album for event images">
+            <select
+              className={inputClass}
+              value={form.galleryAlbumId}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, galleryAlbumId: event.target.value }))
+              }
+            >
+              <option value="">Do not add to gallery yet</option>
+              {albums.map((album) => (
+                <option key={album.id} value={album.id}>
+                  {album.category?.name ? `${album.category.name} / ` : ""}{album.title}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Gallery image URLs">
+            <textarea
+              className={textareaClass}
+              value={form.galleryImageUrls}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, galleryImageUrls: event.target.value }))
+              }
+              placeholder="One ImageKit URL per line"
+            />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Status">
+              <select
+                className={inputClass}
+                value={form.status}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, status: event.target.value }))
+                }
+              >
+                <option value="DRAFT">Draft</option>
+                <option value="PUBLISHED">Published</option>
+                <option value="ARCHIVED">Archived</option>
+              </select>
+            </Field>
+            <label className="flex items-center gap-3 self-end rounded-lg border border-slate-200 p-3 text-sm font-bold text-slate-700">
+              <input
+                type="checkbox"
+                checked={form.featured}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, featured: event.target.checked }))
+                }
+              />
+              Featured
+            </label>
+          </div>
+          <button type="submit" disabled={saving} className={primaryButtonClass}>
+            {saving ? "Saving..." : "Update Event"}
+          </button>
+        </form>
+      </PreviewModal>
       <PreviewModal
         open={previewOpen}
         title={form.title || "Event Preview"}
@@ -652,5 +863,8 @@ export default function EventsAdmin() {
     </>
   );
 }
+
+
+
 
 
