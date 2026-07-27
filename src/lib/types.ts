@@ -44,11 +44,17 @@ export type EventItem = {
   content?: string | null;
   startsAt: string;
   time?: string | null;
+  endsAt?: string | null;
+  deadlineAt?: string | null;
   location: string;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   featured: boolean;
   coverImageUrl?: string | null;
   galleryImageUrls?: string[];
+  videoUrl?: string | null;
+  videoPublicId?: string | null;
+  galleryAlbumId?: string | null;
+  galleryAlbum?: GalleryAlbum | null;
 };
 
 export type GalleryCategory = {
@@ -56,6 +62,8 @@ export type GalleryCategory = {
   name: string;
   slug: string;
   description?: string | null;
+  overviewTitle?: string | null;
+  overviewBody?: string | null;
   coverImageUrl?: string | null;
   albums?: GalleryAlbum[];
 };
@@ -77,9 +85,11 @@ export type GalleryAlbum = {
 
 export type GalleryImage = {
   id: string;
+  albumId?: string | null;
   url: string;
   alt?: string | null;
   caption?: string | null;
+  sourceEventId?: string | null;
 };
 
 export type ContactMessage = {
@@ -87,6 +97,9 @@ export type ContactMessage = {
   name: string;
   email: string;
   phone?: string | null;
+  title?: string | null;
+  inquiryType?: string | null;
+  preferredContactMethod?: string | null;
   subject: string;
   message: string;
   status: "NEW" | "READ" | "REPLIED" | "ARCHIVED";
@@ -112,3 +125,6 @@ export type SiteSetting = {
   createdAt: string;
   updatedAt: string;
 };
+
+
+

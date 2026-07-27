@@ -58,6 +58,8 @@ export default function ArticlesAdmin() {
   const [categoryMoveTargets, setCategoryMoveTargets] = useState<Record<string, string>>({});
   const [previewOpen, setPreviewOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"write" | "manage">("write");
+  const [articlePage, setArticlePage] = useState(1);
+  const [categoryPage, setCategoryPage] = useState(1);
   const [confirmAction, setConfirmAction] = useState<ConfirmDialogState | null>(
     null,
   );
@@ -221,6 +223,19 @@ export default function ArticlesAdmin() {
     setNotice("");
   }
 
+
+  const articlePageSize = 6;
+  const categoryPageSize = 5;
+  const articleTotalPages = Math.max(1, Math.ceil(articles.length / articlePageSize));
+  const categoryTotalPages = Math.max(1, Math.ceil(categories.length / categoryPageSize));
+  const paginatedArticles = articles.slice(
+    (Math.min(articlePage, articleTotalPages) - 1) * articlePageSize,
+    Math.min(articlePage, articleTotalPages) * articlePageSize,
+  );
+  const paginatedCategories = categories.slice(
+    (Math.min(categoryPage, categoryTotalPages) - 1) * categoryPageSize,
+    Math.min(categoryPage, categoryTotalPages) * categoryPageSize,
+  );
   const previewParagraphs = (form.content || form.excerpt || "Article content preview.")
     .split(/\n{2,}/)
     .map((paragraph) => paragraph.trim())
@@ -499,7 +514,7 @@ export default function ArticlesAdmin() {
 
             <div className="mt-4 grid min-w-0 gap-3">
               <div className="grid min-w-0 gap-2">
-                {categories.map((category) => (
+                {paginatedCategories.map((category) => (
                   <div
                     key={category.id}
                     className="grid min-w-0 gap-3 overflow-hidden rounded-lg border border-slate-200 bg-white p-3 lg:grid-cols-[minmax(0,1fr)_minmax(180px,0.75fr)_auto]"
@@ -574,6 +589,31 @@ export default function ArticlesAdmin() {
                 ))}
               </div>
             </div>
+              {categoryTotalPages > 1 ? (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 text-sm font-bold text-slate-600">
+                  <span>
+                    Page {Math.min(categoryPage, categoryTotalPages)} of {categoryTotalPages}
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCategoryPage((page) => Math.max(1, page - 1))}
+                      disabled={categoryPage <= 1}
+                      className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCategoryPage((page) => Math.min(categoryTotalPages, page + 1))}
+                      disabled={categoryPage >= categoryTotalPages}
+                      className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              ) : null}
           </div>
 
           <div className="mb-5 flex items-center justify-between gap-4">
@@ -594,7 +634,7 @@ export default function ArticlesAdmin() {
             {articles.length === 0 ? (
               <EmptyState label={loading ? "Loading articles..." : "No articles found."} />
             ) : (
-              articles.map((article) => (
+              paginatedArticles.map((article) => (
                 <article
                   key={article.id}
                   className="rounded-lg border border-slate-200 p-4"
@@ -645,7 +685,31 @@ export default function ArticlesAdmin() {
               ))
             )}
           </div>
-        </section>
+            {articleTotalPages > 1 ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 text-sm font-bold text-slate-600">
+                <span>
+                  Page {Math.min(articlePage, articleTotalPages)} of {articleTotalPages}
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setArticlePage((page) => Math.max(1, page - 1))}
+                    disabled={articlePage <= 1}
+                    className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setArticlePage((page) => Math.min(articleTotalPages, page + 1))}
+                    disabled={articlePage >= articleTotalPages}
+                    className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            ) : null}        </section>
       </div>
 
       <PreviewModal
@@ -699,3 +763,7 @@ export default function ArticlesAdmin() {
     </>
   );
 }
+
+
+
+

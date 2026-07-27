@@ -6,6 +6,7 @@ import { apiRequest, createSlug, type Paginated } from "@/lib/api";
 import type { GalleryAlbum, GalleryCategory } from "@/lib/types";
 import ConfirmDialog, { type ConfirmDialogState } from "./confirm-dialog";
 import ImageUploadField from "./image-upload-field";
+import PreviewModal from "./preview-modal";
 import { useDashboardPermissions } from "./permissions";
 import { useToast } from "./toast";
 import {
@@ -31,10 +32,26 @@ export default function GalleryAdmin() {
   const [confirmAction, setConfirmAction] = useState<ConfirmDialogState | null>(
     null,
   );
+  const [savingCategory, setSavingCategory] = useState(false);
+  const [savingAlbum, setSavingAlbum] = useState(false);
+  const [savingImage, setSavingImage] = useState(false);
+  const [movingImageId, setMovingImageId] = useState<string | null>(null);
+  const [categoryEditOpen, setCategoryEditOpen] = useState(false);
+  const [categoryEditForm, setCategoryEditForm] = useState({
+    id: "",
+    name: "",
+    slug: "",
+    description: "",
+    overviewTitle: "",
+    overviewBody: "",
+    coverImageUrl: "",
+  });
   const [categoryForm, setCategoryForm] = useState({
     name: "",
     slug: "",
     description: "",
+    overviewTitle: "",
+    overviewBody: "",
     coverImageUrl: "",
   });
   const [albumForm, setAlbumForm] = useState({
@@ -84,6 +101,7 @@ export default function GalleryAdmin() {
     event.preventDefault();
     setNotice("");
 
+    setSavingCategory(true);
     try {
       await apiRequest<GalleryCategory>(
         editingCategoryId
@@ -96,6 +114,8 @@ export default function GalleryAdmin() {
           name: categoryForm.name,
           slug: categoryForm.slug || createSlug(categoryForm.name),
           description: categoryForm.description || undefined,
+          overviewTitle: categoryForm.overviewTitle || undefined,
+          overviewBody: categoryForm.overviewBody || undefined,
           coverImageUrl: categoryForm.coverImageUrl || undefined,
         }),
         },
@@ -106,13 +126,15 @@ export default function GalleryAdmin() {
         "success",
       );
       setEditingCategoryId(null);
-      setCategoryForm({ name: "", slug: "", description: "", coverImageUrl: "" });
+      setCategoryForm({ name: "", slug: "", description: "", overviewTitle: "", overviewBody: "", coverImageUrl: "" });
       await loadData();
       setActiveTab("manage");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not save category.";
       setNotice(message);
       showToast(message, "error");
+    } finally {
+      setSavingCategory(false);
     }
   }
 
@@ -120,6 +142,7 @@ export default function GalleryAdmin() {
     event.preventDefault();
     setNotice("");
 
+    setSavingAlbum(true);
     try {
       await apiRequest<GalleryAlbum>(
         editingAlbumId ? `/gallery/albums/${editingAlbumId}` : "/gallery/albums",
@@ -156,6 +179,8 @@ export default function GalleryAdmin() {
       const message = error instanceof Error ? error.message : "Could not save album.";
       setNotice(message);
       showToast(message, "error");
+    } finally {
+      setSavingAlbum(false);
     }
   }
 
@@ -163,6 +188,7 @@ export default function GalleryAdmin() {
     event.preventDefault();
     setNotice("");
 
+    setSavingImage(true);
     try {
       await apiRequest("/gallery/images", {
         method: "POST",
@@ -189,6 +215,8 @@ export default function GalleryAdmin() {
       const message = error instanceof Error ? error.message : "Could not save image.";
       setNotice(message);
       showToast(message, "error");
+    } finally {
+      setSavingImage(false);
     }
   }
 
@@ -200,13 +228,16 @@ export default function GalleryAdmin() {
   }
 
   function editCategory(category: GalleryCategory) {
-    setEditingCategoryId(category.id);
-    setCategoryForm({
+    setCategoryEditForm({
+      id: category.id,
       name: category.name,
       slug: category.slug,
       description: category.description ?? "",
+      overviewTitle: category.overviewTitle ?? "",
+      overviewBody: category.overviewBody ?? "",
       coverImageUrl: category.coverImageUrl ?? "",
     });
+    setCategoryEditOpen(true);
   }
 
   function editAlbum(album: GalleryAlbum) {
@@ -221,6 +252,59 @@ export default function GalleryAdmin() {
     });
   }
 
+
+  async function updateCategoryFromModal(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!categoryEditForm.id) return;
+    setSavingCategory(true);
+    setNotice("");
+
+    try {
+      await apiRequest<GalleryCategory>(`/gallery/categories/${categoryEditForm.id}`, {
+        method: "PATCH",
+        auth: true,
+        body: JSON.stringify({
+          name: categoryEditForm.name,
+          slug: categoryEditForm.slug || createSlug(categoryEditForm.name),
+          description: categoryEditForm.description || undefined,
+          overviewTitle: categoryEditForm.overviewTitle || undefined,
+          overviewBody: categoryEditForm.overviewBody || undefined,
+          coverImageUrl: categoryEditForm.coverImageUrl || undefined,
+        }),
+      });
+      setCategoryEditOpen(false);
+      showToast("Gallery category updated.", "success");
+      await loadData();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not update category.";
+      setNotice(message);
+      showToast(message, "error");
+    } finally {
+      setSavingCategory(false);
+    }
+  }
+
+  async function moveImageToAlbum(imageId: string, albumId: string) {
+    setMovingImageId(imageId);
+    setNotice("");
+
+    try {
+      await apiRequest(`/gallery/images/${imageId}`, {
+        method: "PATCH",
+        auth: true,
+        body: JSON.stringify({ albumId }),
+      });
+      showToast("Image moved to selected album.", "success");
+      if (activeAlbum) await loadAlbum(activeAlbum.id);
+      await loadData();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not move image.";
+      setNotice(message);
+      showToast(message, "error");
+    } finally {
+      setMovingImageId(null);
+    }
+  }
   async function deleteCategory(category: GalleryCategory) {
     try {
       await apiRequest(`/gallery/categories/${category.id}`, {
@@ -270,7 +354,7 @@ export default function GalleryAdmin() {
 
   function cancelCategoryEdit() {
     setEditingCategoryId(null);
-    setCategoryForm({ name: "", slug: "", description: "", coverImageUrl: "" });
+    setCategoryForm({ name: "", slug: "", description: "", overviewTitle: "", overviewBody: "", coverImageUrl: "" });
   }
 
   function cancelAlbumEdit() {
@@ -372,6 +456,32 @@ export default function GalleryAdmin() {
                 }
               />
             </Field>
+            <Field label="Overview title">
+              <input
+                className={inputClass}
+                value={categoryForm.overviewTitle}
+                onChange={(event) =>
+                  setCategoryForm((current) => ({
+                    ...current,
+                    overviewTitle: event.target.value,
+                  }))
+                }
+                placeholder="What This Gallery Is About"
+              />
+            </Field>
+            <Field label="Overview body">
+              <textarea
+                className={textareaClass}
+                value={categoryForm.overviewBody}
+                onChange={(event) =>
+                  setCategoryForm((current) => ({
+                    ...current,
+                    overviewBody: event.target.value,
+                  }))
+                }
+                placeholder="Public summary shown on the gallery category page."
+              />
+            </Field>
             <ImageUploadField
               label="Cover image"
               value={categoryForm.coverImageUrl}
@@ -383,8 +493,8 @@ export default function GalleryAdmin() {
                 }
             />
           </div>
-          <button className={`${primaryButtonClass} mt-5 w-full`} type="submit">
-            {editingCategoryId ? "Update Category" : "Create Category"}
+          <button className={`${primaryButtonClass} mt-5 w-full`} disabled={savingCategory} type="submit">
+            {savingCategory ? "Saving..." : editingCategoryId ? "Update Category" : "Create Category"}
           </button>
         </form>
 
@@ -490,10 +600,10 @@ export default function GalleryAdmin() {
           </div>
           <button
             className={`${primaryButtonClass} mt-5 w-full`}
-            disabled={!selectedCategory}
+            disabled={savingAlbum || !selectedCategory}
             type="submit"
           >
-            {editingAlbumId ? "Update Album" : "Create Album"}
+            {savingAlbum ? "Saving..." : editingAlbumId ? "Update Album" : "Create Album"}
           </button>
         </form>
 
@@ -562,10 +672,10 @@ export default function GalleryAdmin() {
           </div>
           <button
             className={`${primaryButtonClass} mt-5 w-full`}
-            disabled={!imageForm.albumId}
+            disabled={savingImage || !imageForm.albumId}
             type="submit"
           >
-            Add Image
+            {savingImage ? "Saving..." : "Add Image"}
           </button>
         </form>
       </div>
@@ -647,6 +757,12 @@ export default function GalleryAdmin() {
                 <div>
                   <p className="font-black text-slate-950">{category.name}</p>
                   <p className="mt-1 text-sm text-slate-500">{category.slug}</p>
+                  {category.description ? (
+                    <p className="mt-3 text-sm leading-6 text-slate-600">{category.description}</p>
+                  ) : null}
+                  {category.overviewTitle ? (
+                    <p className="mt-3 text-xs font-black uppercase tracking-[0.14em] text-[#b88716]">{category.overviewTitle}</p>
+                  ) : null}
                 </div>
                 <div className="flex gap-2">
                   {canWriteContent ? (
@@ -712,15 +828,112 @@ export default function GalleryAdmin() {
                   </button>
                   ) : null}
                 </div>
+                  {canWriteContent ? (
+                    <select
+                      className={`${inputClass} m-3 mt-0 w-[calc(100%-1.5rem)] text-xs`}
+                      value={activeAlbum.id}
+                      disabled={movingImageId === image.id}
+                      onChange={(event) => moveImageToAlbum(image.id, event.target.value)}
+                    >
+                      {albums.map((album) => (
+                        <option key={album.id} value={album.id}>
+                          Move to {album.title}
+                        </option>
+                      ))}
+                    </select>
+                  ) : null}
               </article>
             ))}
           </div>
         </section>
       ) : null}
-      <ConfirmDialog
+      <PreviewModal
+        open={categoryEditOpen}
+        title="Edit Gallery Category"
+        onClose={() => setCategoryEditOpen(false)}
+      >
+        <form onSubmit={updateCategoryFromModal} className="grid gap-4 bg-white p-5">
+          <Field label="Name">
+            <input
+              className={inputClass}
+              value={categoryEditForm.name}
+              onChange={(event) =>
+                setCategoryEditForm((current) => ({
+                  ...current,
+                  name: event.target.value,
+                  slug: createSlug(event.target.value),
+                }))
+              }
+              required
+            />
+          </Field>
+          <Field label="Slug">
+            <input
+              className={inputClass}
+              value={categoryEditForm.slug}
+              onChange={(event) =>
+                setCategoryEditForm((current) => ({ ...current, slug: event.target.value }))
+              }
+              required
+            />
+          </Field>
+          <Field label="Description">
+            <textarea
+              className={textareaClass}
+              value={categoryEditForm.description}
+              onChange={(event) =>
+                setCategoryEditForm((current) => ({
+                  ...current,
+                  description: event.target.value,
+                }))
+              }
+            />
+          </Field>
+          <Field label="Public overview title">
+            <input
+              className={inputClass}
+              value={categoryEditForm.overviewTitle}
+              onChange={(event) =>
+                setCategoryEditForm((current) => ({
+                  ...current,
+                  overviewTitle: event.target.value,
+                }))
+              }
+              placeholder="What This Gallery Is About"
+            />
+          </Field>
+          <Field label="Public overview body">
+            <textarea
+              className={textareaClass}
+              value={categoryEditForm.overviewBody}
+              onChange={(event) =>
+                setCategoryEditForm((current) => ({
+                  ...current,
+                  overviewBody: event.target.value,
+                }))
+              }
+            />
+          </Field>
+          <ImageUploadField
+            label="Cover image"
+            value={categoryEditForm.coverImageUrl}
+            onChange={(url) =>
+              setCategoryEditForm((current) => ({ ...current, coverImageUrl: url }))
+            }
+          />
+          <button type="submit" disabled={savingCategory} className={primaryButtonClass}>
+            {savingCategory ? "Saving..." : "Update Category"}
+          </button>
+        </form>
+      </PreviewModal>      <ConfirmDialog
         action={confirmAction}
         onClose={() => setConfirmAction(null)}
       />
     </>
   );
 }
+
+
+
+
+

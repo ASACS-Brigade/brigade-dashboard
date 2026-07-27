@@ -130,13 +130,13 @@ export async function apiRequest<T>(
   return (payload?.data ?? payload) as T;
 }
 
-export async function uploadImage(file: File) {
+async function uploadFile(file: File, endpoint: "image" | "video") {
   const formData = new FormData();
   formData.append("file", file);
 
   const makeRequest = () => {
     const token = getStoredToken();
-    return fetch(`${API_BASE_URL}/uploads/image`, {
+    return fetch(`${API_BASE_URL}/uploads/${endpoint}`, {
       method: "POST",
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -157,12 +157,20 @@ export async function uploadImage(file: File) {
 
   if (!response.ok) {
     throw new ApiError(
-      payload?.message ?? "The image could not be uploaded.",
+      payload?.message ?? `The ${endpoint} could not be uploaded.`,
       response.status,
     );
   }
 
   return (payload?.data ?? payload) as UploadAsset;
+}
+
+export async function uploadImage(file: File) {
+  return uploadFile(file, "image");
+}
+
+export async function uploadVideo(file: File) {
+  return uploadFile(file, "video");
 }
 
 export function createSlug(value: string) {
@@ -183,3 +191,4 @@ export type UploadAsset = {
   format?: string | null;
   bytes?: number | null;
 };
+

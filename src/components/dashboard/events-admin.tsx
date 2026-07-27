@@ -14,9 +14,10 @@ import {
   X,
 } from "lucide-react";
 import { apiRequest, createSlug, type Paginated } from "@/lib/api";
-import type { EventItem } from "@/lib/types";
+import type { EventItem, GalleryAlbum } from "@/lib/types";
 import ConfirmDialog, { type ConfirmDialogState } from "./confirm-dialog";
 import ImageUploadField from "./image-upload-field";
+import VideoUploadField from "./video-upload-field";
 import { useDashboardPermissions } from "./permissions";
 import PreviewModal from "./preview-modal";
 import { useToast } from "./toast";
@@ -37,16 +38,27 @@ const initialForm = {
   description: "",
   content: "",
   startsAt: "",
+  endsAt: "",
+  deadlineAt: "",
   time: "",
   location: "",
   coverImageUrl: "",
   galleryImageUrls: "",
+  videoUrl: "",
+  galleryAlbumId: "",
   status: "DRAFT",
   featured: false,
 };
 
+function toLocalDateTimeValue(value: string) {
+  const date = new Date(value);
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 16);
+}
+
 export default function EventsAdmin() {
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [albums, setAlbums] = useState<GalleryAlbum[]>([]);
   const [form, setForm] = useState(initialForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -63,11 +75,12 @@ export default function EventsAdmin() {
 
   async function loadData() {
     setLoading(true);
-    const response = await apiRequest<Paginated<EventItem>>(
-      "/events/admin/all?limit=100",
-      { auth: true },
-    );
+    const [response, albumResponse] = await Promise.all([
+      apiRequest<Paginated<EventItem>>("/events/admin/all?limit=100", { auth: true }),
+      apiRequest<Paginated<GalleryAlbum>>("/gallery/albums?limit=100"),
+    ]);
     setEvents(response.items);
+    setAlbums(albumResponse.items);
     setLoading(false);
   }
 
@@ -100,9 +113,13 @@ export default function EventsAdmin() {
           description: form.description,
           content: form.content || form.description,
           startsAt: startsAtDate.toISOString(),
+          endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : undefined,
+          deadlineAt: form.deadlineAt ? new Date(form.deadlineAt).toISOString() : undefined,
           time: form.time || undefined,
           location: form.location,
           coverImageUrl: form.coverImageUrl || undefined,
+          videoUrl: form.videoUrl || undefined,
+          galleryAlbumId: form.galleryAlbumId || undefined,
           featured: form.featured,
           status: form.status,
           galleryImageUrls: form.galleryImageUrls
@@ -139,10 +156,14 @@ export default function EventsAdmin() {
       description: item.description,
       content: item.content ?? "",
       startsAt: localDate.toISOString().slice(0, 16),
+      endsAt: item.endsAt ? toLocalDateTimeValue(item.endsAt) : "",
+      deadlineAt: item.deadlineAt ? toLocalDateTimeValue(item.deadlineAt) : "",
       time: item.time ?? "",
       location: item.location,
       coverImageUrl: item.coverImageUrl ?? "",
       galleryImageUrls: item.galleryImageUrls?.join("\n") ?? "",
+      videoUrl: item.videoUrl ?? "",
+      galleryAlbumId: item.galleryAlbumId ?? item.galleryAlbum?.id ?? "",
       status: item.status,
       featured: item.featured,
     });
@@ -272,20 +293,18 @@ export default function EventsAdmin() {
               />
             </Field>
             <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Date and time">
+              <Field label="Start date and time">
                 <input
                   className={`${inputClass} w-full min-w-0`}
                   type="datetime-local"
                   value={form.startsAt}
-                  onChange={(event) =>
-                    {
-                      setDateError("");
-                      setForm((current) => ({
-                        ...current,
-                        startsAt: event.target.value,
-                      }));
-                    }
-                  }
+                  onChange={(event) => {
+                    setDateError("");
+                    setForm((current) => ({
+                      ...current,
+                      startsAt: event.target.value,
+                    }));
+                  }}
                   required
                 />
                 {dateError ? (
@@ -293,6 +312,26 @@ export default function EventsAdmin() {
                     {dateError}
                   </span>
                 ) : null}
+              </Field>
+              <Field label="End date and time">
+                <input
+                  className={`${inputClass} w-full min-w-0`}
+                  type="datetime-local"
+                  value={form.endsAt}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, endsAt: event.target.value }))
+                  }
+                />
+              </Field>
+              <Field label="Registration deadline">
+                <input
+                  className={`${inputClass} w-full min-w-0`}
+                  type="datetime-local"
+                  value={form.deadlineAt}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, deadlineAt: event.target.value }))
+                  }
+                />
               </Field>
               <Field label="Display time">
                 <input
@@ -329,7 +368,38 @@ export default function EventsAdmin() {
                   }))
                 }
             />
-            <Field label="Gallery image URLs">
+            <VideoUploadField
+              label="Event video"
+              value={form.videoUrl}
+              onChange={(url) =>
+                setForm((current) => ({
+                  ...current,
+                  videoUrl: url,
+                }))
+              }
+            />
+            <Field label="Gallery album for event images">
+              <select
+                className={inputClass}
+                value={form.galleryAlbumId}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    galleryAlbumId: event.target.value,
+                  }))
+                }
+              >
+                <option value="">Do not add to gallery yet</option>
+                {albums.map((album) => (
+                  <option key={album.id} value={album.id}>
+                    {album.category?.name ? `${album.category.name} / ` : ""}{album.title}
+                  </option>
+                ))}
+              </select>
+              <span className="text-xs font-semibold text-slate-500">
+                Select an album so event images also appear on the public gallery/all page.
+              </span>
+            </Field>            <Field label="Gallery image URLs">
               <textarea
                 className={textareaClass}
                 value={form.galleryImageUrls}
@@ -562,6 +632,11 @@ export default function EventsAdmin() {
               </span>
             </div>
 
+            {form.videoUrl ? (
+              <div className="mt-8 overflow-hidden rounded-lg border border-slate-200 bg-black">
+                <video src={form.videoUrl} controls preload="metadata" className="aspect-video w-full" />
+              </div>
+            ) : null}
             <div className="mt-8 space-y-5 text-base leading-8 text-slate-700">
               {previewParagraphs.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
@@ -577,3 +652,5 @@ export default function EventsAdmin() {
     </>
   );
 }
+
+
