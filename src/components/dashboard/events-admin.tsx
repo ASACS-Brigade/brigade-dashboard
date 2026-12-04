@@ -294,7 +294,8 @@ export default function EventsAdmin() {
             </Field>
             <Field label="Full content">
               <textarea
-                className={textareaClass}
+                className={`${textareaClass} w-full min-w-0 resize-y wrap-anywhere`}
+                wrap="soft"
                 value={form.content}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -651,7 +652,8 @@ export default function EventsAdmin() {
           </Field>
           <Field label="Full content">
             <textarea
-              className={textareaClass}
+              className={`${textareaClass} w-full min-w-0 resize-y wrap-anywhere`}
+              wrap="soft"
               value={form.content}
               onChange={(event) =>
                 setForm((current) => ({ ...current, content: event.target.value }))
@@ -785,7 +787,7 @@ export default function EventsAdmin() {
         title={form.title || "Event Preview"}
         onClose={() => setPreviewOpen(false)}
       >
-        <article className="bg-white">
+        <article className="w-full min-w-0 wrap-anywhere bg-white">
           <div className="relative min-h-[280px] bg-[#0f3157] text-white sm:min-h-[380px]">
             {form.coverImageUrl ? (
               <img
@@ -815,7 +817,7 @@ export default function EventsAdmin() {
             <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm font-bold text-slate-700 sm:grid-cols-3">
               <span className="flex min-w-0 items-center gap-2">
                 <CalendarDays size={16} className="shrink-0 text-[#b18422]" />
-                <span className="truncate">
+                <span className="min-w-0">
                   {validPreviewDate
                     ? validPreviewDate.toLocaleDateString("en-US", {
                         month: "long",
@@ -827,7 +829,7 @@ export default function EventsAdmin() {
               </span>
               <span className="flex min-w-0 items-center gap-2">
                 <Clock3 size={16} className="shrink-0 text-[#b18422]" />
-                <span className="truncate">
+                <span className="min-w-0">
                   {form.time ||
                     (validPreviewDate
                       ? validPreviewDate.toLocaleTimeString("en-US", {
@@ -839,7 +841,7 @@ export default function EventsAdmin() {
               </span>
               <span className="flex min-w-0 items-center gap-2">
                 <MapPin size={16} className="shrink-0 text-[#b18422]" />
-                <span className="truncate">{form.location || "Location not set"}</span>
+                <span className="min-w-0">{form.location || "Location not set"}</span>
               </span>
             </div>
 
@@ -848,9 +850,9 @@ export default function EventsAdmin() {
                 <video src={form.videoUrl} controls preload="metadata" className="aspect-video w-full" />
               </div>
             ) : null}
-            <div className="mt-8 space-y-5 text-base leading-8 text-slate-700">
-              {previewParagraphs.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
+            <div className="mt-8 min-w-0 space-y-5 text-base leading-8 text-slate-700">
+              {previewParagraphs.map((paragraph, index) => (
+                <p key={index} className="whitespace-pre-line">{paragraph}</p>
               ))}
             </div>
           </div>
