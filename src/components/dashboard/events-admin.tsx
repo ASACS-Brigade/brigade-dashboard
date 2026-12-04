@@ -20,6 +20,7 @@ import ImageUploadField from "./image-upload-field";
 import VideoUploadField from "./video-upload-field";
 import { useDashboardPermissions } from "./permissions";
 import PreviewModal from "./preview-modal";
+import RichTextEditor, { RichTextPreview } from "./rich-text-editor";
 import { useToast } from "./toast";
 import {
   EmptyState,
@@ -73,7 +74,7 @@ export default function EventsAdmin() {
     null,
   );
   const { showToast } = useToast();
-  const { canManageEvents, isReadOnly } = useDashboardPermissions();
+  const { canManageEvents } = useDashboardPermissions();
 
   async function loadData() {
     setLoading(true);
@@ -137,6 +138,7 @@ export default function EventsAdmin() {
       );
       setForm(initialForm);
       setEditingId(null);
+      setEditModalOpen(false);
       await loadData();
       setActiveTab("library");
     } catch (error) {
@@ -205,10 +207,6 @@ export default function EventsAdmin() {
   const previewDate = form.startsAt ? new Date(form.startsAt) : null;
   const validPreviewDate =
     previewDate && !Number.isNaN(previewDate.getTime()) ? previewDate : null;
-  const previewParagraphs = (form.content || form.description || "Event content preview.")
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean);
 
   return (
     <>
@@ -219,7 +217,7 @@ export default function EventsAdmin() {
       />
 
       <DashboardTabs
-        active={activeTab}
+        active={canManageEvents ? activeTab : "library"}
         onChange={setActiveTab}
         tabs={[
           ...(canManageEvents
@@ -229,12 +227,12 @@ export default function EventsAdmin() {
         ]}
       />
 
-      <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
+      <div className="grid min-w-0 grid-cols-1 gap-6">
         {canManageEvents ? (
-        <div className={`space-y-6 ${activeTab === "write" && !editModalOpen ? "block" : "hidden"} ${editModalOpen ? "xl:hidden" : "xl:block"}`}>
+        <div className={`w-full min-w-0 max-w-5xl ${activeTab === "write" && !editModalOpen ? "block" : "hidden"}`}>
           <form
             onSubmit={saveEvent}
-            className="max-h-[calc(100vh-180px)] overflow-y-auto rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+            className="event-form min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
           >
           <div className="mb-5 flex items-center justify-between gap-4">
             <h2 className="text-lg font-black text-slate-950">
@@ -292,19 +290,7 @@ export default function EventsAdmin() {
                 required
               />
             </Field>
-            <Field label="Full content">
-              <textarea
-                className={`${textareaClass} w-full min-w-0 resize-y wrap-anywhere`}
-                wrap="soft"
-                value={form.content}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    content: event.target.value,
-                  }))
-                }
-              />
-            </Field>
+            {!editModalOpen && <RichTextEditor value={form.content} onChange={(content) => setForm((current) => ({ ...current, content }))} />}
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Start date and time">
                 <input
@@ -484,33 +470,10 @@ export default function EventsAdmin() {
           </div>
           </form>
 
-          <section className="max-h-[calc(100vh-180px)] overflow-y-auto rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#0f3157]">
-                <CalendarDays size={21} />
-              </span>
-              <div>
-                <h2 className="text-lg font-black text-slate-950">
-                  Event Preview
-                </h2>
-                <p className="mt-1 text-sm leading-6 text-slate-600">
-                  Open a responsive preview of the event before publishing it to the public website.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setPreviewOpen(true)}
-              className={`${primaryButtonClass} mt-4 w-full`}
-            >
-              <Eye size={17} />
-              Open Preview
-            </button>
-          </section>
         </div>
         ) : null}
 
-        <section className={`rounded-lg border border-slate-200 bg-white p-5 shadow-sm ${activeTab === "library" || isReadOnly ? "block" : "hidden"} xl:block`}>
+        <section className={`min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5 ${activeTab === "library" || !canManageEvents ? "block" : "hidden"}`}>
           <div className="mb-5 flex items-center justify-between gap-4">
             <h2 className="text-lg font-black text-slate-950">
               Event Library
@@ -535,7 +498,7 @@ export default function EventsAdmin() {
                   className="rounded-lg border border-slate-200 p-4"
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
+                    <div className="min-w-0 wrap-anywhere">
                       <p className="text-base font-black text-slate-950">
                         {item.title}
                       </p>
@@ -543,7 +506,7 @@ export default function EventsAdmin() {
                         {new Date(item.startsAt).toLocaleString()} / {item.location}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <StatusBadge status={item.status} />
                       {canManageEvents ? (
                       <button
@@ -613,7 +576,7 @@ export default function EventsAdmin() {
         title={form.title ? `Edit ${form.title}` : "Edit Event"}
         onClose={cancelEdit}
       >
-        <form onSubmit={saveEvent} className="grid max-h-[78vh] gap-4 overflow-y-auto bg-white p-5">
+        <form onSubmit={saveEvent} className="event-form grid min-w-0 grid-cols-1 gap-4 bg-white p-4 sm:p-5">
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="Title">
               <input
@@ -650,16 +613,7 @@ export default function EventsAdmin() {
               required
             />
           </Field>
-          <Field label="Full content">
-            <textarea
-              className={`${textareaClass} w-full min-w-0 resize-y wrap-anywhere`}
-              wrap="soft"
-              value={form.content}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, content: event.target.value }))
-              }
-            />
-          </Field>
+          <RichTextEditor key={editingId} value={form.content} onChange={(content) => setForm((current) => ({ ...current, content }))} />
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="Start date and time">
               <input
@@ -777,9 +731,14 @@ export default function EventsAdmin() {
               Featured
             </label>
           </div>
-          <button type="submit" disabled={saving} className={primaryButtonClass}>
-            {saving ? "Saving..." : "Update Event"}
-          </button>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button type="button" onClick={() => setPreviewOpen(true)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 text-sm font-bold text-[#0f3157] hover:bg-slate-50">
+              <Eye size={17} /> Preview
+            </button>
+            <button type="submit" disabled={saving} className={primaryButtonClass}>
+              {saving ? "Saving..." : "Update Event"}
+            </button>
+          </div>
         </form>
       </PreviewModal>
       <PreviewModal
@@ -850,10 +809,8 @@ export default function EventsAdmin() {
                 <video src={form.videoUrl} controls preload="metadata" className="aspect-video w-full" />
               </div>
             ) : null}
-            <div className="mt-8 min-w-0 space-y-5 text-base leading-8 text-slate-700">
-              {previewParagraphs.map((paragraph, index) => (
-                <p key={index} className="whitespace-pre-line">{paragraph}</p>
-              ))}
+            <div className="mt-8 min-w-0">
+              <RichTextPreview content={form.content.trim() || form.description || "Event content preview."} />
             </div>
           </div>
         </article>
